@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ezreal Skillshot Trainer - 이즈리얼 에임 연습기</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Outfit:wght@300;400;600;800&display=swap"
+    rel="stylesheet">
+</head>
+
+<body>
+  <div id="app-container">
+    <!-- START MENU -->
+    <div id="start-menu" class="panel active">
+      <div class="header-logo">
+        <span class="gold-text-glow">EZREAL</span>
+        <span class="sub-logo">SKILLSHOT TRAINER</span>
+      </div>
+      <p class="description">이즈리얼의 Q, W, E, R 스킬셋을 사용하여 움직이고 회피하는 대상을 맞추는 에임 연습 게임입니다. 카이팅과 스킬샷 연계를 연습하세요!</p>
+
+      <div class="menu-section">
+        <h3>1. 게임 모드 선택</h3>
+        <div class="radio-group" id="mode-selector">
+          <label class="radio-card active">
+            <input type="radio" name="game-mode" value="endless" checked>
+            <div class="card-content">
+              <span class="card-title">무한 연습 (Endless)</span>
+              <span class="card-desc">시간 제한 없이 자유롭게 스킬샷과 회피 모드를 연습합니다.</span>
+            </div>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="game-mode" value="timeattack">
+            <div class="card-content">
+              <span class="card-title">타임 어택 (60초)</span>
+              <span class="card-desc">60초 동안 최대한 많은 적중 및 콤보를 달성하여 최고 점수를 기록합니다.</span>
+            </div>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="game-mode" value="combo">
+            <div class="card-content">
+              <span class="card-title">콤보 챌린지</span>
+              <span class="card-desc">W-Q, W-E, W-평타 등의 콤보 적중만 점수로 인정됩니다.</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="menu-section">
+        <h3>2. 난이도 설정 (적 AI)</h3>
+        <div class="difficulty-group" id="diff-selector">
+          <button type="button" class="btn-diff active" data-diff="easy">쉬움 (샌드백)</button>
+          <button type="button" class="btn-diff" data-diff="medium">보통 (일반)</button>
+          <button type="button" class="btn-diff" data-diff="hard">어려움 (다이아)</button>
+          <button type="button" class="btn-diff" data-diff="challenger">챌린저 (초인)</button>
+        </div>
+      </div>
+
+      <div class="menu-section checkbox-section">
+        <label class="checkbox-container">
+          <input type="checkbox" id="spawn-minions" checked>
+          <span class="checkmark"></span>
+          <span class="checkbox-label">미니언 생성 (Q 스킬 방해 요소 추가)</span>
+        </label>
+        <label class="checkbox-container">
+          <input type="checkbox" id="sound-effects" checked>
+          <span class="checkmark"></span>
+          <span class="checkbox-label">사운드 효과 활성화</span>
+        </label>
+      </div>
+
+      <button id="btn-start" class="btn-primary">연습 시작하기</button>
+
+      <div class="instructions">
+        <h4>조작법 안내</h4>
+        <ul>
+          <li><strong>마우스 우클릭 (Right Click)</strong>: 이즈리얼 이동 (무빙)</li>
+          <li><strong>Q 키</strong>: 신비한 화살 (Mystic Shot) - 일선 투사체, 적중 시 모든 스킬 쿨타임 -1.5초</li>
+          <li><strong>W 키</strong>: 정수의 흐름 (Essence Flux) - 미니언 관통, 챔피언 부착 표식 생성</li>
+          <li><strong>E 키</strong>: 비전 이동 (Arcane Shift) - 커서 방향 순간이동 + 자동 유도탄 발사 (W 대상 우선)</li>
+          <li><strong>R 키</strong>: 정조준 일격 (Trueshot Barrage) - 1초 차징 후 전범위 관통 투사체 발사</li>
+          <li><strong>마우스 좌클릭 (Left Click)</strong>: 기본 공격 (Auto Attack) - W 표식 터뜨리기용</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- GAMEPLAY INTERFACE -->
+    <div id="game-stage" class="panel">
+      <!-- TOP STATUS BAR -->
+      <div id="game-header">
+        <div class="stat-box">
+          <span class="label">SCORE</span>
+          <span class="value" id="score-val">00000</span>
+        </div>
+        <div class="stat-box">
+          <span class="label">ACCURACY</span>
+          <span class="value" id="accuracy-val">100%</span>
+        </div>
+        <div class="stat-box" id="timer-box">
+          <span class="label">TIME</span>
+          <span class="value" id="time-val">∞</span>
+        </div>
+        <div class="stat-box">
+          <span class="label">STREAK</span>
+          <span class="value gold-text" id="streak-val">0</span>
+        </div>
+        <button id="btn-back-menu" class="btn-secondary">포기하기</button>
+      </div>
+
+      <!-- MAIN CANVAS CONTAINER -->
+      <div id="canvas-container">
+        <canvas id="gameCanvas" width="1024" height="576"></canvas>
+        <div id="game-announcer"></div>
+        <div id="cast-bar-container" class="hidden">
+          <div class="cast-label">정조준 일격 (R) 시전 중...</div>
+          <div class="cast-progress-bar">
+            <div id="cast-progress" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEAGUE STYLE HUD -->
+      <div id="hud-container">
+        <!-- PASSIVE INDICATOR -->
+        <div id="passive-indicator" class="hud-item">
+          <div class="passive-icon">P</div>
+          <div class="passive-stacks-container">
+            <div class="passive-label">끓어오르는 주문 힘</div>
+            <div class="passive-stacks"><span id="passive-count">0</span> / 5 Stacks</div>
+          </div>
+        </div>
+
+        <!-- ABILITY BAR -->
+        <div id="ability-bar">
+          <!-- Q -->
+          <div class="ability-slot" id="slot-q">
+            <button class="btn-levelup hidden" data-skill="q">+</button>
+            <div class="ability-key">Q</div>
+            <div class="ability-icon" style="background-image: radial-gradient(circle, #3498db 20%, #1a5276 80%)">Q</div>
+            <div class="cooldown-overlay hidden"><span class="cooldown-text">3.0</span></div>
+            <div class="mana-cost">28</div>
+            <div class="level-pips" id="pips-q">
+              <span class="pip active"></span>
+              <span class="pip"></span>
+              <span class="pip"></span>
+              <span class="pip"></span>
+              <span class="pip"></span>
+            </div>
+          </div>
+          <!-- W -->
+          <div class="ability-slot" id="slot-w">
+            <button class="btn-levelup hidden" data-skill="w">+</button>
+            <div class="ability-key">W</div>
+            <div class="ability-icon" style="background-image: radial-gradient(circle, #f39c12 20%, #b9770e 80%)">W</div>
+            <div class="cooldown-overlay hidden"><span class="cooldown-text">6.0</span></div>
+            <div class="mana-cost">50</div>
+            <div class="level-pips" id="pips-w">
+              <span class="pip active"></span>
+              <span class="pip"></span>
+              <span class="pip"></span>
+              <span class="pip"></span>
+              <span class="pip"></span>
+            </div>
+          </div>
+          <!-- E -->
+          <div class="ability-slot" id="slot-e">
+            <button class="btn-levelup hidden" data-skill="e">+</button>
+            <div class="ability-key">E</div>
+            <div class="ability-icon" style="background-image: radial-gradient(circle, #9b59b6 20%, #6c3483 80%)">E</div>
+            <div class="cooldown-overlay hidden"><span class="cooldown-text">10.0</span></div>
+            <div class="mana-cost">90</div>
+            <div class="level-pips" id="pips-e">
+              <span class="pip active"></span>
+              <span class="pip"></span>
+              <span class="pip"></span>
+              <span class="pip"></span>
+              <span class="pip"></span>
+            </div>
+          </div>
+          <!-- R -->
+          <div class="ability-slot" id="slot-r">
+            <button class="btn-levelup hidden" data-skill="r">+</button>
+            <div class="ability-key">R</div>
+            <div class="ability-icon" style="background-image: radial-gradient(circle, #f1c40f 20%, #f39c12 80%)">R</div>
+            <div class="cooldown-overlay"><span class="cooldown-text" style="font-size:0.65rem">LOCKED</span></div>
+            <div class="mana-cost">100</div>
+            <div class="level-pips" id="pips-r">
+              <span class="pip"></span>
+              <span class="pip"></span>
+              <span class="pip"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHARACTER STATUS (HP, MP, EXP, LEVEL) -->
+        <div id="character-status">
+          <div id="level-circle">1</div>
+          <div id="resource-bars">
+            <!-- HP Bar -->
+            <div class="bar-container hp">
+              <div class="bar-fill" id="hp-fill" style="width: 100%"></div>
+              <div class="bar-text"><span id="hp-current">500</span> / 500</div>
+            </div>
+            <!-- MP Bar -->
+            <div class="bar-container mp">
+              <div class="bar-fill" id="mp-fill" style="width: 100%"></div>
+              <div class="bar-text"><span id="mp-current">375</span> / 375</div>
+            </div>
+            <!-- EXP Bar -->
+            <div class="bar-container exp">
+              <div class="bar-fill" id="exp-fill" style="width: 0%"></div>
+              <div class="bar-text"><span id="exp-current">0</span> / 50 XP</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER OVERLAY -->
+    <div id="game-over-screen" class="panel">
+      <h2 class="gold-text-glow">훈련 종료</h2>
+      <div id="result-mode-title" class="sub-title">타임 어택 모드</div>
+
+      <div class="stats-summary">
+        <div class="summary-row">
+          <span>최종 점수</span>
+          <span id="res-score" class="gold-text">0</span>
+        </div>
+        <div class="summary-row">
+          <span>스킬 적중률 (Accuracy)</span>
+          <span id="res-accuracy">0%</span>
+        </div>
+        <div class="summary-row">
+          <span>스킬 시전 횟수</span>
+          <span id="res-shots">0 (적중: 0 / 빗나감: 0)</span>
+        </div>
+        <div class="summary-row">
+          <span>최대 콤보 스트리크</span>
+          <span id="res-combo" class="gold-text">0</span>
+        </div>
+        <div class="summary-row">
+          <span>W 표식 폭발 횟수</span>
+          <span id="res-w-pops">0</span>
+        </div>
+      </div>
+
+      <div class="rank-box">
+        <span class="rank-label">나의 에임 등급</span>
+        <span id="rank-value" class="rank-rank">IRON</span>
+      </div>
+
+      <div class="action-buttons">
+        <button id="btn-restart" class="btn-primary">다시 훈련하기</button>
+        <button id="btn-menu" class="btn-secondary">메인 메뉴로</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+
+</html>
